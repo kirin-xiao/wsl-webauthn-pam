@@ -95,6 +95,15 @@ paths they close already required root to abuse).
   rest. `crypto-bigint` is now `0.7.11`, above the RUSTSEC-2026-0387 patch floor, and
   `rsa 0.10` no longer pulls `num-bigint-dig`, which clears RUSTSEC-2023-0071; the
   `deny.toml` advisory ignore list is now empty. No MSRV change (still 1.88).
+- Lockfiles refreshed to the current patch releases. `curve25519-dalek 5.1.0` clears
+  RUSTSEC-2026-0620 (the AVX-512 scalar-multiplication bug that `deny.toml` denied);
+  `sha2`, `x509-cert`, `rand`, `anyhow`, and the rest move up a patch release. `toml`
+  moves from `0.9` to `1.2`, which drops the duplicate `winnow 0.7` from the graph, so
+  `deny.toml` now skips only the build-time `syn 2`/`syn 3` split. No MSRV change
+  (still 1.88).
+- The bridge declares `wsl-webauthn-protocol` and `serde_json` for the Windows and
+  test builds only, matching the `cfg(any(windows, test))` modules; the Linux stub
+  build no longer reports cargo's `unused_dependencies` warning.
 - `protocol::OkFlag` is public with a private field, so `Response`'s variants are nameable
   and the crate-wide `#![allow(private_interfaces)]` is gone, while a contradictory `ok`
   still cannot be constructed outside the crate.

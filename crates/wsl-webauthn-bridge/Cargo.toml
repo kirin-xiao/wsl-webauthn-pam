@@ -12,6 +12,15 @@ publish = false
 name = "WSLWebAuthnBridge"
 path = "src/main.rs"
 
-[dependencies]
+[target.'cfg(windows)'.dependencies]
+wsl-webauthn-protocol = { path = "../wsl-webauthn-protocol" }
+serde_json = { workspace = true }
+
+# The platform-independent layers (`api`, `ceremony`, `wire`) are `cfg(any(windows,
+# test))`, so the Linux `cargo build` stub does not reference the protocol or
+# serde_json crates. Keeping them out of the unconditional dependency list avoids
+# cargo's `unused_dependencies` warning for that build; the test build gets them
+# here.
+[dev-dependencies]
 wsl-webauthn-protocol = { path = "../wsl-webauthn-protocol" }
 serde_json = { workspace = true }
