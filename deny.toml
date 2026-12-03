@@ -54,18 +54,13 @@ exceptions = []
 
 [bans]
 multiple-versions = "warn"
-# The resolved graph carries a few duplicate crate versions. They are
-# documented skips rather than an upstream dedupe we cannot safely perform:
-#   * `winnow` 0.7 + 1.0 are both pulled by `toml` 0.9, which is mid-transition
-#     between its old and new parser and pins each internally. We cannot choose
-#     one without forking/patching `toml`.
+# The resolved graph carries one duplicate crate version. It is a documented
+# skip rather than an upstream dedupe we cannot safely perform:
 #   * `syn` 2 + 3 are build-time-only proc-macro deps (der_derive/curve25519 vs
 #     serde_derive); they never link into a shipped binary.
-#   * the dev-only `rand` 0.8+0.9 / `getrandom` 0.2+0.3 split is entirely inside
-#     `proptest`'s dev-dependency tree — those version pins are not ours to set.
-# `skip` allows all versions of these crates to coexist without a warning; a
-# duplicate of any *other* crate still warns. `skip-tree` exempts proptest's
-# dev-only subtree the same way.
+# `skip` allows all versions of that crate to coexist without a warning; a
+# duplicate of any *other* crate still warns. `skip-tree` keeps the proptest
+# dev-only subtree exempt from duplicate warnings as well.
 #
 # Wildcard version requirements (e.g. `serde = "*"`) are denied outright; only
 # *path* dependencies are exempted via `allow-wildcard-paths`. The workspace
@@ -78,7 +73,7 @@ multiple-versions = "warn"
 wildcards = "deny"
 allow-wildcard-paths = true
 deny = []
-skip = [{ name = "winnow" }, { name = "syn" }]
+skip = [{ name = "syn" }]
 skip-tree = [{ name = "proptest" }]
 
 [sources]
