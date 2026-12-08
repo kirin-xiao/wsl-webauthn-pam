@@ -101,6 +101,9 @@ paths they close already required root to abuse).
   moves from `0.9` to `1.2`, which drops the duplicate `winnow 0.7` from the graph, so
   `deny.toml` now skips only the build-time `syn 2`/`syn 3` split. No MSRV change
   (still 1.88).
+- `serde_json 1.0.157` clears RUSTSEC-2026-0649 (`RawValue` deserialization from a map
+  skipped JSON validation) and RUSTSEC-2026-0650 (stack overflow parsing an untrusted
+  `Value`); the workspace requirement now pins the patched floor.
 - The bridge declares `wsl-webauthn-protocol` and `serde_json` for the Windows and
   test builds only, matching the `cfg(any(windows, test))` modules; the Linux stub
   build no longer reports cargo's `unused_dependencies` warning.
