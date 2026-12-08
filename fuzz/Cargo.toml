@@ -18,7 +18,7 @@ cargo-fuzz = true
 [workspace]
 
 [dependencies]
-libfuzzer-sys = "0.4"
+libfuzzer-sys = "0.4.13"
 # The attestation fuzz target drives the full verifier through the test-only
 # anchor-injection seam, so it must enable `test-anchor`.
 wsl-webauthn-verifier = { path = "../crates/wsl-webauthn-verifier", features = ["test-anchor"] }

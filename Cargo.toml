@@ -28,13 +28,13 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.157"
 base64 = "0.23.1"
 thiserror = "2.0.21"
-anyhow = "1.0.104" # CLI only
+anyhow = "1.0.105" # CLI only
 libc = "0.2.191"
 toml = "1.2.3"
 
 # Randomness: OS entropy for challenges and the CLI self-test key. The OS backend
 # is a feature in this series (`os_rng`).
-rand = { version = "0.10.3", features = ["sys_rng", "std", "std_rng"] }
+rand = { version = "0.10.4", features = ["sys_rng", "std", "std_rng"] }
 
 # CBOR / hashing / crypto (verifier)
 #

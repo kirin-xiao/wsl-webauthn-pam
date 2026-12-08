@@ -39,6 +39,6 @@ sha2 = { workspace = true }
 [dev-dependencies]
 # Self-dependency enabling the seams for this crate's unit and integration tests only.
 wsl-webauthn-runner = { path = ".", features = ["test-support"] }
-tempfile = "3"
+tempfile = "3.27.0"
 # Compute a bridge's expected pin in tests without re-implementing the hasher.
 sha2 = { workspace = true }
