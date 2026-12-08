@@ -5,18 +5,14 @@
 [![Rust 1.88+](https://img.shields.io/badge/rust-1.88%2B-orange?logo=rust&logoColor=white)](https://kirin-xiao.github.io/wsl-webauthn-pam/docs/install/)
 [![Windows 10 1903+ · WSL2](https://img.shields.io/badge/Windows-10%20build%201903%2B%20%C2%B7%20WSL2-0078D6?logo=windows&logoColor=white)](https://kirin-xiao.github.io/wsl-webauthn-pam/docs/install/#requirements)
 
-**Passwordless `sudo` and `su` inside WSL2, authenticated with the Windows
-Hello passkey you already use.** A Linux PAM module plus a small Windows bridge:
-it does not replace `sudo`, does not touch `sudoers`, and every security decision
-is made on the Linux side.
-
-> **Status.** 0.2.0 is the current release. Windows Hello credentials from
-> WSL-Hello-sudo are **not** migrated: the legacy key is never imported and
-> every user re-enrolls from scratch.
+**Passwordless `sudo` inside WSL2, authenticated with Windows
+Hello.**
 
 ## Install
 
-Debian 11+ / Ubuntu 20.04+ (amd64 or arm64), from the signed apt repository:
+Debian 11+ / Ubuntu 20.04+ (amd64 or arm64), from the signed apt repository.
+
+First, add the repository and its signing key:
 
 ```sh
 sudo install -d -m 0755 /etc/apt/keyrings
@@ -30,28 +26,20 @@ Components: main
 Architectures: amd64 arm64
 Signed-By: /etc/apt/keyrings/wsl-webauthn-pam.gpg
 EOF
-sudo apt update && sudo apt install wsl-webauthn-pam
+sudo apt update
+```
+
+Then install the package, install the PAM module, and enroll Windows Hello:
+
+```sh
+sudo apt install wsl-webauthn-pam
 sudo wsl-webauthn-pam install --skip-enroll --artifact-dir /usr/lib/wsl-webauthn-pam
 sudo wsl-webauthn-pam enroll
 ```
 
-The repository is signed by the ed25519 key
-`AE1D A898 2786 7B0D 7415 BBEE 5834 B868 04A5 D3AF` (expires 2028-10-16); check
-the fetched keyring against it before trusting it. Two Windows dialogs appear
-during enrollment: first a *save your passkey* confirmation, then your PIN or
-biometric — **type the PIN into the Windows dialog, never the terminal.**
-
 A new `.exe` changes the pin, so upgrading requires re-enrolling.
 
-> [!WARNING]
-> Keep a second WSL shell open while you test, and confirm `sudo` still falls
-> back to your password before you close it. If you are stuck:
-> `wsl.exe -d <distro> -u root` (a Windows-side root shell that bypasses PAM),
-> then `pam-auth-update --remove wsl-webauthn`.
-
 ## Documentation
-
-The site is the manual: <https://kirin-xiao.github.io/wsl-webauthn-pam/>
 
 - [Install](https://kirin-xiao.github.io/wsl-webauthn-pam/docs/install/) — requirements, every install path, uninstall
 - [How it works](https://kirin-xiao.github.io/wsl-webauthn-pam/docs/how-it-works/) — the sudo → PAM → Hello sequence
