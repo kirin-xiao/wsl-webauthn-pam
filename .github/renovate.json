@@ -1,0 +1,59 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":semanticCommits",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "timezone": "Asia/Shanghai",
+  "schedule": ["before 5am on monday"],
+  "rangeStrategy": "bump",
+  "automergeStrategy": "squash",
+  "platformAutomerge": false,
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 5am every day"],
+    "automerge": false
+  },
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "labels": ["security"],
+    "automerge": false,
+    "schedule": ["at any time"]
+  },
+  "packageRules": [
+    {
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["patch", "minor"],
+      "groupName": "cargo patch/minor",
+      "automerge": true
+    },
+    {
+      "matchManagers": ["cargo"],
+      "matchPackageNames": [
+        "p256",
+        "ecdsa",
+        "rsa",
+        "x509-cert",
+        "der",
+        "const-oid",
+        "sha2",
+        "sha1",
+        "ed25519-dalek",
+        "signature",
+        "spki",
+        "crypto-bigint",
+        "elliptic-curve"
+      ],
+      "groupName": "RustCrypto generation",
+      "automerge": false
+    }
+  ]
+}

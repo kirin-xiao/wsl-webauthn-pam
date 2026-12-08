@@ -36,6 +36,11 @@ paths they close already required root to abuse).
   redeploys the site and the repository from the selected ref through the
   `github-pages` environment without cutting a release. `release.yaml` deploys
   the same tree from the same script, so the two cannot drift.
+- A Renovate configuration (`.github/renovate.json`) that refreshes both
+  lockfiles daily, groups the RustCrypto crates, keeps GitHub Actions pinned to
+  digests, and auto-merges only non-major cargo updates after CI. OSV alerts
+  cover direct RustSec advisories; the nightly `cargo-deny` job remains the
+  backstop.
 
 ### Fixed
 
@@ -104,6 +109,10 @@ paths they close already required root to abuse).
 - `serde_json 1.0.157` clears RUSTSEC-2026-0649 (`RawValue` deserialization from a map
   skipped JSON validation) and RUSTSEC-2026-0650 (stack overflow parsing an untrusted
   `Value`); the workspace requirement now pins the patched floor.
+- The `cargo-deny` job denies `unnecessary-skip`, so a stale `deny.toml` skip fails
+  instead of warning; `fuzz/Cargo.toml` declares the same 1.88 MSRV floor so
+  lockfile maintenance on its separate lockfile stays resolvable by the pinned
+  nightly toolchain.
 - The bridge declares `wsl-webauthn-protocol` and `serde_json` for the Windows and
   test builds only, matching the `cfg(any(windows, test))` modules; the Linux stub
   build no longer reports cargo's `unused_dependencies` warning.
