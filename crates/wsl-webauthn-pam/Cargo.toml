@@ -30,7 +30,7 @@ rand = { workspace = true }
 [dev-dependencies]
 # Test support only: tempdir-backed stores, a real ES256 keypair to sign the
 # scripted assertions, and CBOR to build the enrolled COSE key.
-tempfile = "3"
+tempfile = "3.27.0"
 p256 = { workspace = true, features = ["ecdsa"] }
 ciborium = { workspace = true }
 # Test hashing: compute expected bridge pins in the harnesses.
