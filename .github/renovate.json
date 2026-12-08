@@ -7,7 +7,7 @@
     "helpers:pinGitHubActionDigests"
   ],
   "timezone": "Asia/Shanghai",
-  "schedule": ["before 5am on monday"],
+  "schedule": ["before 5am every day"],
   "rangeStrategy": "bump",
   "automergeStrategy": "squash",
   "platformAutomerge": false,
@@ -24,6 +24,10 @@
     "schedule": ["at any time"]
   },
   "packageRules": [
+    {
+      "matchPackageNames": ["rust", "ubuntu", "windows"],
+      "enabled": false
+    },
     {
       "matchManagers": ["cargo"],
       "matchUpdateTypes": ["major"],

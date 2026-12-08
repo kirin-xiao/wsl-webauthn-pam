@@ -37,10 +37,11 @@ paths they close already required root to abuse).
   `github-pages` environment without cutting a release. `release.yaml` deploys
   the same tree from the same script, so the two cannot drift.
 - A Renovate configuration (`.github/renovate.json`) that refreshes both
-  lockfiles daily, groups the RustCrypto crates, keeps GitHub Actions pinned to
-  digests, and auto-merges only non-major cargo updates after CI. OSV alerts
-  cover direct RustSec advisories; the nightly `cargo-deny` job remains the
-  backstop.
+  lockfiles and proposes updates daily, groups the RustCrypto crates, keeps
+  GitHub Actions pinned to digests, and auto-merges only non-major cargo updates
+  after CI. It ignores the intentionally-floating Rust toolchain and runner
+  image labels. OSV alerts cover direct RustSec advisories; the nightly
+  `cargo-deny` job remains the backstop.
 
 ### Fixed
 
