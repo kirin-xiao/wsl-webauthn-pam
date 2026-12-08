@@ -7,13 +7,13 @@
     "helpers:pinGitHubActionDigests"
   ],
   "timezone": "Asia/Shanghai",
-  "schedule": ["before 5am every day"],
+  "schedule": ["before 5am"],
   "rangeStrategy": "bump",
   "automergeStrategy": "squash",
   "platformAutomerge": false,
   "lockFileMaintenance": {
     "enabled": true,
-    "schedule": ["before 5am every day"],
+    "schedule": ["before 5am"],
     "automerge": false
   },
   "osvVulnerabilityAlerts": true,
