@@ -110,6 +110,9 @@ paths they close already required root to abuse).
 - `serde_json 1.0.157` clears RUSTSEC-2026-0649 (`RawValue` deserialization from a map
   skipped JSON validation) and RUSTSEC-2026-0650 (stack overflow parsing an untrusted
   `Value`); the workspace requirement now pins the patched floor.
+- The Pages deployment actions move to `upload-pages-artifact 5` and `deploy-pages 5`.
+  The uploader now excludes dotfiles by default, so both deploy paths pass
+  `include-hidden-files: true` to keep the published `.nojekyll`.
 - The `cargo-deny` job denies `unnecessary-skip`, so a stale `deny.toml` skip fails
   instead of warning; `fuzz/Cargo.toml` declares the same 1.88 MSRV floor so
   lockfile maintenance on its separate lockfile stays resolvable by the pinned
