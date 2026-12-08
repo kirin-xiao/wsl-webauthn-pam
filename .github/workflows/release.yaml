@@ -110,7 +110,7 @@ jobs:
           sha256sum target/release/wsl-webauthn-pam
 
       - name: upload linux artifacts
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux-${{ matrix.arch }}
           path: |
@@ -149,7 +149,7 @@ jobs:
         run: sha256sum target/release/WSLWebAuthnBridge.exe
 
       - name: upload windows artifacts
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-${{ matrix.arch }}
           path: target/release/WSLWebAuthnBridge.exe
@@ -252,7 +252,7 @@ jobs:
           echo "package layout verified"
 
       - name: upload the .debs
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: deb
           path: deb/*.deb
