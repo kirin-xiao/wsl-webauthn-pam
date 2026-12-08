@@ -61,6 +61,12 @@ Notes:
 
 - Use `--locked` everywhere. If you change a dependency, commit the updated
   `Cargo.lock`.
+- Dependency updates are automated by Renovate (`.github/renovate.json`; install
+  the Renovate app on the repository once).
+  `lockFileMaintenance` refreshes both `Cargo.lock` and `fuzz/Cargo.lock` daily,
+  and OSV alerts open PRs for direct RustSec advisories. The RustCrypto crates
+  are grouped and, like every semver-major bump, are never auto-merged; review
+  those by hand. The nightly `cargo-deny` job remains the backstop.
 - Keep the code `unsafe`-free where practical; new `unsafe` needs a
   `// SAFETY:` justification.
 - The verifier must never panic on attacker-controlled input and must return an

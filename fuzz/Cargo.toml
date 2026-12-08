@@ -3,6 +3,11 @@ name = "wsl-webauthn-verifier-fuzz"
 version = "0.0.0"
 publish = false
 edition = "2024"
+# Keep this workspace's lockfile on the same MSRV floor as the main one. Renovate
+# runs `cargo update` here as well, and without a floor it could resolve a crate
+# newer than the pinned nightly toolchain (`RUSTUP_TOOLCHAIN` in ci.yaml) can
+# compile.
+rust-version = "1.88"
 license = "MIT"
 
 [package.metadata]

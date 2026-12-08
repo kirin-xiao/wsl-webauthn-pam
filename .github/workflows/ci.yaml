@@ -432,11 +432,17 @@ jobs:
       # passing only `--locked` silently drops it, which makes deny.toml's
       # `[graph] all-features = false` assertion unreachable and stops
       # denying advisories/licenses on a feature-enabled graph.
+      #
+      # `command-arguments` is appended after `check`. `unnecessary-skip` is a
+      # warning by default, so a `skip` entry whose duplicate upstream deduped
+      # (e.g. `winnow` after the toml 1.x update) would otherwise linger. Fail on
+      # it so deny.toml cannot rot.
       - name: cargo-deny
         uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
         with:
           command: check
           arguments: --all-features --locked
+          command-arguments: --deny unnecessary-skip
           log-level: warn
 
   # A manifest may declare a dependency no source/target
