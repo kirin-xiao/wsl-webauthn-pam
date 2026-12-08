@@ -44,12 +44,12 @@ rand = { version = "0.10.4", features = ["sys_rng", "std", "std_rng"] }
 # produces two incompatible trait trees. `crypto-bigint` is only reached through
 # them (`elliptic-curve`), which is why the whole set is pinned to `>=0.7.8`.
 ciborium = "0.2.2"
-sha2 = "0.11.1"
+sha2 = "0.11.3"
 p256 = { version = "0.14.0", features = ["ecdsa"] }
 ecdsa = "0.17.0"
 rsa = "0.10.0"
 ed25519-dalek = "3.0.0"
-x509-cert = "0.3.0"
+x509-cert = "0.3.1"
 der = "0.8.3"
 const-oid = "0.10.3"
 
