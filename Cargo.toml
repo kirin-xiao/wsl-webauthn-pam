@@ -34,7 +34,7 @@ toml = "1.2.3"
 
 # Randomness: OS entropy for challenges and the CLI self-test key. The OS backend
 # is a feature in this series (`os_rng`).
-rand = { version = "0.10.4", features = ["sys_rng", "std", "std_rng"] }
+rand = { version = "0.10.5", features = ["sys_rng", "std", "std_rng"] }
 
 # CBOR / hashing / crypto (verifier)
 #
