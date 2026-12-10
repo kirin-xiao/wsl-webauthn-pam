@@ -24,7 +24,7 @@ repository = "https://github.com/kirin-xiao/wsl-webauthn-pam"
 
 [workspace.dependencies]
 # Core serialization / encoding
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 base64 = "0.23.1"
 thiserror = "2.0.21"
@@ -46,7 +46,7 @@ rand = { version = "0.10.4", features = ["sys_rng", "std", "std_rng"] }
 ciborium = "0.2.2"
 sha2 = "0.11.3"
 p256 = { version = "0.14.0", features = ["ecdsa"] }
-ecdsa = "0.17.0"
+ecdsa = "0.17.1"
 rsa = "0.10.0"
 ed25519-dalek = "3.0.0"
 x509-cert = "0.3.1"
