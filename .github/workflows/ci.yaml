@@ -396,6 +396,17 @@ jobs:
           base=$(basename "$deb")
           for image in ubuntu:20.04 debian:12 ubuntu:22.04; do
             echo "=== $image ==="
+            # Docker Hub rate-limits shared runner IPs (HTTP 429); retry the pull
+            # with bounded backoff before running the install smoke.
+            attempt=0
+            while ! docker pull "$image"; do
+              attempt=$((attempt + 1))
+              if [ "$attempt" -ge 5 ]; then
+                echo "::error::failed to pull $image after $attempt attempts"
+                exit 1
+              fi
+              sleep $((attempt * 10))
+            done
             docker run --rm -e DEB="/dist/$base" -v "$PWD/dist:/dist:ro" "$image" \
               bash -euxo pipefail -c '
                 apt-get update -qq
@@ -624,13 +635,14 @@ jobs:
     # rust-toolchain.toml — export RUSTUP_TOOLCHAIN=<this nightly> when fuzzing
     # locally (documented in CONTRIBUTING.md).
     #
-    # cargo-fuzz 0.13.2 has no `--locked` pass-through to its child `cargo`, so
-    # reproducibility is enforced by the committed `fuzz/Cargo.lock` plus
-    # CARGO_NET_OFFLINE=1 on the build/run steps. The dependency graph is
-    # fetched *online* first (`cargo fetch --locked`, which itself validates the
-    # lock) so the build/run steps are guaranteed to have a populated registry
-    # cache; on a cold runner the offline build would otherwise be unable to
-    # download the fuzz workspace's deps (libfuzzer-sys, rsa, p256, …) since
+    # `fuzz/` is a member of the root Cargo workspace, so it shares the committed
+    # root `Cargo.lock` (no separate `fuzz/Cargo.lock`). cargo-fuzz 0.13.2 has no
+    # `--locked` pass-through to its child `cargo`, so reproducibility is enforced
+    # by that committed root lock plus CARGO_NET_OFFLINE=1 on the build/run steps.
+    # The dependency graph is fetched *online* first (`cargo fetch --locked`, which
+    # itself validates the lock) so the build/run steps are guaranteed to have a
+    # populated registry cache; on a cold runner the offline build would otherwise
+    # be unable to download the fuzz graph (libfuzzer-sys, rsa, p256, …) since
     # `cargo install cargo-fuzz` above only fetches cargo-fuzz's own.
     env:
       RUSTUP_TOOLCHAIN: nightly-2026-09-30
@@ -664,13 +676,13 @@ jobs:
         if: steps.detect.outputs.present == 'true'
         run: cargo install cargo-fuzz --version 0.13.2 --locked
 
-      # Populate the registry cache from the committed lock *before* switching
-      # to offline mode. `cargo install` above only fetched cargo-fuzz's own
-      # deps; without this, the offline build/run on a cold runner (or any
-      # cache miss) cannot download the fuzz workspace's graph and fails.
-      - name: Fetch fuzz dependencies (online, locked)
+      # Populate the registry cache from the committed root lock *before*
+      # switching to offline mode. `cargo install` above only fetched cargo-fuzz's
+      # own deps; without this, the offline build/run on a cold runner (or any
+      # cache miss) cannot download the workspace + fuzz graph and fails. The
+      # fuzz crate is a workspace member, so the root lock covers both.
+      - name: Fetch workspace + fuzz dependencies (online, locked)
         if: steps.detect.outputs.present == 'true'
-        working-directory: fuzz
         run: cargo fetch --locked
 
       - name: cargo fuzz build (all targets)

@@ -46,6 +46,9 @@ allow = [
     "Unicode-3.0",
     # `memchr` (via a dependency of serde_json/bstr) is dual MIT/Unlicense.
     "Unlicense",
+    # `libfuzzer-sys` (the fuzz workspace member) is `(MIT OR Apache-2.0) AND NCSA`;
+    # NCSA is the LLVM libFuzzer license and is OSI/FSF approved.
+    "NCSA",
 ]
 # Crypto crates pull a few Apache-2.0/MIT dual-licensed helpers; nothing exotic.
 # Use `exceptions` for a one-off license that only one crate carries rather than

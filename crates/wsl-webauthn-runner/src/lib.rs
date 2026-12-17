@@ -871,7 +871,28 @@ impl Runner {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         proc::set_spawn_guard(&mut command, &bridge);
-        let child = command.spawn().map_err(|source| RunnerError::Spawn {
+        // Tests can create executable fake bridges while sibling tests fork children;
+        // the forked child briefly inherits the writer's `O_CLOEXEC` descriptor, so
+        // `exec` can transiently fail with `ETXTBSY` until that child execs. Keep the
+        // retry test-only: production must fail closed on a bridge that is being written.
+        #[cfg(any(test, feature = "test-support"))]
+        let spawned = {
+            let deadline = Instant::now() + Duration::from_secs(5);
+            loop {
+                match command.spawn() {
+                    Err(err)
+                        if err.raw_os_error() == Some(libc::ETXTBSY)
+                            && Instant::now() < deadline =>
+                    {
+                        std::thread::sleep(Duration::from_millis(10));
+                    }
+                    result => break result,
+                }
+            }
+        };
+        #[cfg(not(any(test, feature = "test-support")))]
+        let spawned = command.spawn();
+        let child = spawned.map_err(|source| RunnerError::Spawn {
             path: self.bridge.clone(),
             source,
         })?;

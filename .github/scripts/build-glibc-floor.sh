@@ -30,6 +30,19 @@ case "$target_dir" in
 esac
 image=${GLIBC_FLOOR_IMAGE:-ubuntu:20.04}
 
+# Docker Hub rate-limits shared CI runner IPs (HTTP 429), which otherwise fails the
+# job before the container even starts. Pull once with bounded backoff so a transient
+# registry throttle does not break the glibc-floor build; `docker run` then reuses it.
+pull_attempt=0
+while ! docker pull "$image"; do
+    pull_attempt=$((pull_attempt + 1))
+    if [ "$pull_attempt" -ge 5 ]; then
+        echo "failed to pull $image after $pull_attempt attempts" >&2
+        exit 1
+    fi
+    sleep $((pull_attempt * 10))
+done
+
 set -- docker run --rm \
     -v "$repo_root:/src" -w /src \
     -e CARGO_TARGET_DIR="$target_dir" \

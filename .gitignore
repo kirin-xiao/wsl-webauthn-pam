@@ -1,8 +1,8 @@
 /target
 /build
-# cargo-fuzz build output (the fuzz crate is a separate workspace root). The
-# lockfile and the curated seed corpus ARE committed for reproducibility; only
-# local fuzzing output/corpora additions are ignored.
+# cargo-fuzz build output. The root Cargo.lock and the curated seed corpus ARE
+# committed for reproducibility; only local fuzzing output/corpora additions are
+# ignored.
 /fuzz/target
 /fuzz/artifacts
 /fuzz/coverage
