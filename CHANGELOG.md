@@ -45,6 +45,13 @@ paths they close already required root to abuse).
 
 ### Fixed
 
+- The held-descriptor exec test no longer flakes on Linux `ETXTBSY` when a sibling
+  parallel test's brief `fork` inherits a just-written script's descriptor before
+  its `exec`; the test (and the test-only runner spawn seam) retries that transient
+  error with a bounded deadline.
+- The glibc-floor build and `.deb` install-smoke CI steps retry Docker Hub pulls
+  with bounded backoff, so a transient shared-runner HTTP 429 does not turn the
+  packaging gate red before the container starts.
 - `--help` lists `bridge-integrity`, which the CLI has always emitted when the
   bridge no longer matches its enrollment-time pin. The usage test now compares
   the documented list against the token constants the error mapping actually
@@ -86,6 +93,19 @@ paths they close already required root to abuse).
 
 ### Changed
 
+- `fuzz/` is now a member of the root Cargo workspace instead of a separate
+  nested workspace. It shares the root `Cargo.lock` and `[workspace.dependencies]`
+  (`p256`, `ciborium`, `sha2` now inherit), and `fuzz/Cargo.lock` is removed so a
+  root dependency update (including Renovate's) cannot leave the fuzz job's
+  locked fetch stale. cargo-fuzz 0.13.2 supports this non-separate layout, and the
+  stable/MSRV workspace checks include the fuzz crate. `deny.toml` allows the
+  LLVM `NCSA` license carried by the now-in-graph `libfuzzer-sys`.
+- Dependencies refreshed: `x509-cert 0.3.2`, `softprops/action-gh-release v3.0.6`,
+  and current compatible lockfile patches in the shared `Cargo.lock`
+  (`cpufeatures 0.3.2`, `hybrid-array 0.4.16`, `autocfg 1.5.2`, `cc 1.14.0`,
+  `find-msvc-tools 0.1.18`, `jobserver 0.1.36`, `indexmap 2.15.0`,
+  `toml_edit 0.25.22`, plus the fuzz workspace's `libfuzzer-sys 0.4.13`,
+  `arbitrary 1.5.0`, and `shlex 2.0.1`).
 - The README is a short entry point — what the project is, the one-command
   install, the two-dialog enrollment warning, and links — instead of restating
   the install, usage, packaging, and troubleshooting material that now lives on
@@ -114,9 +134,7 @@ paths they close already required root to abuse).
   The uploader now excludes dotfiles by default, so both deploy paths pass
   `include-hidden-files: true` to keep the published `.nojekyll`.
 - The `cargo-deny` job denies `unnecessary-skip`, so a stale `deny.toml` skip fails
-  instead of warning; `fuzz/Cargo.toml` declares the same 1.88 MSRV floor so
-  lockfile maintenance on its separate lockfile stays resolvable by the pinned
-  nightly toolchain.
+  instead of warning.
 - The bridge declares `wsl-webauthn-protocol` and `serde_json` for the Windows and
   test builds only, matching the `cfg(any(windows, test))` modules; the Linux stub
   build no longer reports cargo's `unused_dependencies` warning.

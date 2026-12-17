@@ -20,8 +20,8 @@ infrastructure, so correctness and fail-closed behavior matter more than speed.
   cargo build --release -p wsl-webauthn-bridge --target x86_64-pc-windows-gnu
   ```
 
-- **Fuzzing** (`fuzz/`, a separate cargo-fuzz workspace) needs nightly. Export
-  `RUSTUP_TOOLCHAIN` for the whole invocation so cargo-fuzz and its child
+- **Fuzzing** (`fuzz/`, a member of the root Cargo workspace) needs nightly.
+  Export `RUSTUP_TOOLCHAIN` for the whole invocation so cargo-fuzz and its child
   `cargo` use the same nightly despite the stable toolchain file:
 
   ```sh
@@ -31,7 +31,9 @@ infrastructure, so correctness and fail-closed behavior matter more than speed.
   cd fuzz && cargo fuzz run assertion
   ```
 
-  Reproducibility relies on the committed `fuzz/Cargo.lock` (cargo-fuzz 0.13.2
+  Because `fuzz/` is in the root workspace, it shares the committed root
+  `Cargo.lock` and `[workspace.dependencies]`; there is no separate
+  `fuzz/Cargo.lock`. Reproducibility relies on the root lock (cargo-fuzz 0.13.2
   has no `--locked` pass-through).
 
 ## Gates
@@ -60,13 +62,13 @@ whole-`PATH` command shim against a synthetic release tree. Run it directly with
 Notes:
 
 - Use `--locked` everywhere. If you change a dependency, commit the updated
-  `Cargo.lock`.
+  `Cargo.lock` (the root lock also covers the `fuzz/` workspace member).
 - Dependency updates are automated by Renovate (`.github/renovate.json`; install
   the Renovate app on the repository once).
-  `lockFileMaintenance` refreshes both `Cargo.lock` and `fuzz/Cargo.lock` daily,
-  and OSV alerts open PRs for direct RustSec advisories. The RustCrypto crates
-  are grouped and, like every semver-major bump, are never auto-merged; review
-  those by hand. The nightly `cargo-deny` job remains the backstop.
+  `lockFileMaintenance` refreshes `Cargo.lock` daily, and OSV alerts open PRs
+  for direct RustSec advisories. The RustCrypto crates are grouped and, like
+  every semver-major bump, are never auto-merged; review those by hand. The
+  nightly `cargo-deny` job remains the backstop.
 - Keep the code `unsafe`-free where practical; new `unsafe` needs a
   `// SAFETY:` justification.
 - The verifier must never panic on attacker-controlled input and must return an

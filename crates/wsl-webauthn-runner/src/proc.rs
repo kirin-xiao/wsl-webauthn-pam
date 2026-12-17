@@ -417,6 +417,30 @@ mod tests {
         std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).expect("chmod");
     }
 
+    /// Exec a just-written script, retrying Linux's transient `ETXTBSY`.
+    ///
+    /// Tests run in parallel in one process. While one test creates an executable, another
+    /// thread can `fork` a child that briefly inherits the writable `O_CLOEXEC` descriptor
+    /// until its `exec`. If our `exec` lands in that window, the kernel returns `ETXTBSY`
+    /// ("Text file busy") even though the file was already closed in this thread. The fd
+    /// closes as soon as the sibling child execs, so a short bounded retry is the standard
+    /// way to keep this test deterministic under parallel `cargo test`.
+    fn output_retrying_etxtbsy(command: &mut Command) -> std::process::Output {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        loop {
+            match command.output() {
+                Ok(out) => return out,
+                Err(err)
+                    if err.raw_os_error() == Some(libc::ETXTBSY)
+                        && std::time::Instant::now() < deadline =>
+                {
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                }
+                Err(err) => panic!("exec held fd: {err}"),
+            }
+        }
+    }
+
     /// Lower this process's soft `RLIMIT_NOFILE` to at most `limit`.
     ///
     /// A default WSL/systemd host ships a soft limit of 1024. Reproducing that limit here
@@ -501,7 +525,7 @@ mod tests {
         // Executing the held descriptor runs the *original* program, not the replacement.
         let mut command = Command::new(trusted.fd_path());
         set_spawn_guard(&mut command, &trusted);
-        let out = command.output().expect("exec held fd");
+        let out = output_retrying_etxtbsy(&mut command);
         assert!(out.status.success(), "held-fd exec failed: {out:?}");
         assert_eq!(
             out.stdout, b"original\n",
