@@ -12,29 +12,17 @@ Falling back to your password is designed behaviour.
 
 **Cause.** No credential for this user, or the profile is not enabled.
 
-**Fix.** Check the credential, then the log:
+**Fix.** Check status, then the log:
 
 ```sh
 sudo wsl-webauthn-pam status
 journalctl -t pam_wsl_webauthn
 ```
 
-or the distro's `auth.log`. The `debug` argument adds detail.
-
-## `install` finished but `sudo` still asks for a password
-
-**Symptom.** Provisioning succeeded; authentication still falls through.
-
-**Cause.** No credential, or the profile is not enabled.
-
-**Fix.** Enable the profile and enroll:
-
-```sh
-sudo pam-auth-update --enable wsl-webauthn
-sudo wsl-webauthn-pam enroll
-```
-
-`install` and `enroll` enable the profile only after enrollment succeeds.
+or the distro's `auth.log`. If a credential exists, enable the profile with
+`sudo pam-auth-update --enable wsl-webauthn`; otherwise run
+`sudo wsl-webauthn-pam enroll` (which enables the profile on success). The
+`debug` argument adds log detail.
 
 ## The Windows prompt appears behind other windows
 
@@ -68,17 +56,20 @@ in `/etc/wsl_webauthn/config`. An expiry is `timeout`; *cancel* is
 
 ## `error[bridge-integrity]` — the bridge pin fails after I replaced the `.exe`
 
-**Symptom.** Worked, then stopped after an upgrade or manual replacement.
+**Symptom.** `sudo` falls back to the password; the log reports an integrity
+failure and `probe` reports `pin: MISMATCH`.
 
 **Cause.** The pin is working: the `.exe` is checked against the enrollment hash.
 
-**Fix.** Re-enroll to trust the new binary:
+**Fix.** Copy the new bridge and re-enroll:
 
 ```sh
+sudo wsl-webauthn-pam install --skip-enroll --artifact-dir /usr/lib/wsl-webauthn-pam
 sudo wsl-webauthn-pam enroll --replace
 ```
 
-The pin is always enforced; upgrades change the `.exe` bytes, so re-enroll.
+The pin is always enforced; after an apt upgrade, the staged bridge must be
+copied to Windows before `enroll --replace` or it re-pins the old `.exe`.
 
 ## Locked out, or about to be
 
@@ -106,15 +97,16 @@ The full warning is on the
 
 It never logs a secret or writes to stdout during authentication.
 
-## Error tokens
+## CLI error tokens {#error-tokens}
 
-Operational failures print `error[<token>]: <message>`; the token is stable, the
-message is not.
+CLI operational failures print `error[<token>]: <message>`; the token is stable,
+the message is not. PAM authentication logs plain syslog messages and falls
+through to the password instead.
 
 | Token | Meaning |
 |---|---|
 | `config-missing` | `/etc/wsl_webauthn/config` is absent — run `install` |
-| `config-invalid` | The config is unparsable or over its size cap |
+| `config-invalid` | The config is unparsable |
 | `not-found` | No credential record for the user |
 | `already-exists` | A record exists — re-enroll with `--replace` |
 | `record-corrupt` | A record fails validation |
@@ -131,7 +123,7 @@ message is not.
 | `bridge-missing` | The `.exe` is not at the configured `bridge_path` |
 | `interop-unavailable` | WSL interop is not available to this process |
 | `spawn` | Interop failed to start the bridge |
-| `bridge-failed` | The bridge returned `ok:false` |
+| `bridge-failed` | The bridge process exited non-zero or was killed |
 | `bridge-integrity` | The `.exe` hash differs from the pin — re-enroll with `--replace` |
 | `transport` | Framing, length, truncation, or trailing bytes |
 | `timeout` | The ceremony deadline expired |

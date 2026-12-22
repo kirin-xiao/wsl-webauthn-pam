@@ -20,8 +20,9 @@ cannot execute Windows code.
 
 ## What stops an attacker
 
-- Enrollment attests the credential, and the chain must reach a pinned Microsoft
-  TPM root before a record is written.
+- Default enrollment attests the credential, and the chain must reach a pinned
+  Microsoft TPM root before a record is written. `--allow-unattested` admits
+  self/`none` attestations only on explicit opt-in and records them unverified.
 - The relying-party ID and origin are fixed, so an assertion made for anything
   else is rejected.
 - The bridge executable is hash-pinned, so replacing it on the Windows side does

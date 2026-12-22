@@ -71,7 +71,7 @@ contents:
       owner: root
       group: root
   # The CLI. dpkg owns /usr/bin; `install` still copies a second copy to
-  # /usr/local/bin if the user runs it (see README).
+  # /usr/local/bin if the user runs it (see web/content/docs/install.md).
   - src: ${LINUX_DIR}/wsl-webauthn-pam
     dst: /usr/bin/wsl-webauthn-pam
     expand: true

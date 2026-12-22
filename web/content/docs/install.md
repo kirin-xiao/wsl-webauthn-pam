@@ -12,7 +12,7 @@ are needed: the module cannot reach Windows Hello without the bridge.
 | Requirement | Detail |
 |---|---|
 | Windows 10 1903+ | For the `webauthn.dll` API the bridge loads. |
-| WSL2 with interop | WSL1 is untested; systemd services may not reach the interop session leader. |
+| WSL2 with interop | WSL1 is unsupported; systemd services may not reach the interop session leader. |
 | Windows Hello set up | PIN, fingerprint, or face; TPM-backed for the default enrollment policy. |
 | A distro with PAM | The profile uses `pam-auth-update` (Debian/Ubuntu); other distros get manual `/etc/pam.d` instructions. |
 | Building from source | Stable Rust 1.88+ and `libpam0g-dev` on Debian/Ubuntu. |
@@ -76,15 +76,18 @@ First a *save your passkey* confirmation appears, then a PIN or biometric prompt
 
 ### Upgrading
 
-A new release ships a new `WSLWebAuthnBridge.exe`, and its bytes are part of the
-hash pinned at enrollment, so an in-place upgrade fails with
-`error[bridge-integrity]`. That is the pin doing its job. Re-enroll against the
-new binary:
+An apt upgrade updates the Linux files and stages the new bridge under
+`/usr/lib/wsl-webauthn-pam/`, but the bridge already copied to Windows keeps the
+old bytes and pin. Copy the new bridge, then re-enroll:
 
 ```sh
+sudo wsl-webauthn-pam install --skip-enroll --artifact-dir /usr/lib/wsl-webauthn-pam
 sudo wsl-webauthn-pam enroll --replace
 ```
 
+If the Windows `.exe` changes without re-enrolling, authentication falls back to
+your password and logs an integrity failure; `probe` reports `pin: MISMATCH`.
+Running `enroll --replace` without copying the new bridge re-pins the old one.
 There is no module argument that disables the pin.
 
 ## Don't lock yourself out
@@ -136,7 +139,7 @@ sudo bash bootstrap.sh
 
 ## `--allow-unattested` {#allow-unattested}
 
-Attested enrollment is the default, and a software key is refused.
+Attested enrollment is the default, and an unattested key is refused.
 `--allow-unattested` admits one on a machine you control, and `status` shows that
 no attestation was verified; the flag is needed again for a `--replace`
 re-enrollment (see the [security summary](@/docs/security.md)).
@@ -168,9 +171,10 @@ pam-auth-update --remove wsl-webauthn   # or: edit /etc/pam.d/* by hand
 `uninstall` never blind-edits `/etc/pam.d`; it warns about leftover references.
 If you installed from apt, also run `sudo apt remove wsl-webauthn-pam`. The
 `/usr/local/bin/wsl-webauthn-pam` copy that `install` wrote is not owned by the
-package, shadows `/usr/bin` on `PATH`, and has to be removed by hand. A legacy
-`/etc/pam_wsl_hello` directory is never removed (see
-[Prior art](@/docs/prior-art.md)).
+package, shadows `/usr/bin` on `PATH`; `uninstall --all` removes it, but after
+`apt remove` alone it remains and must be removed by hand. `uninstall` leaves a
+legacy `/etc/pam_wsl_hello` directory in place; `install` can remove it after
+confirmation (see [Prior art](@/docs/prior-art.md)).
 
 ## From source
 
@@ -186,9 +190,9 @@ sudo build/wsl-webauthn-pam-<version>-<arch>/wsl-webauthn-pam install
 ```
 
 The bridge builds natively with `cargo.exe` on Windows (what CI ships) or
-cross-compiles on Linux with `rustup target add x86_64-pc-windows-gnu`. A
-tarball install is not tracked by apt, so remove it with
-`sudo wsl-webauthn-pam uninstall --all`.
+cross-compiles on Linux: `x86_64-pc-windows-gnu` on x86_64 or
+`aarch64-pc-windows-gnullvm` on aarch64. A tarball install is not tracked by apt,
+so remove it with `sudo wsl-webauthn-pam uninstall --all`.
 
 </details>
 

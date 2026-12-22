@@ -1,7 +1,7 @@
 # Third-party licenses for consulted references
 
 These projects were consulted only to validate TPM/packed verification semantics; no binary
-or source fixtures are vendored. Their licenses are recorded here for provenance.
+or source fixtures are vendored.
 
 ---
 
@@ -11,12 +11,6 @@ or source fixtures are vendored. Their licenses are recorded here for provenance
 - License: Apache License 2.0
 - Used for: TPM attestation statement semantics (pubArea layout, Name derivation,
   extraData hash choice, AIK signature verification).
-
-```
-                                 Apache License
-                           Version 2.0, January 2004
-                        http://www.apache.org/licenses/
-```
 
 The full license text is available at
 <https://www.apache.org/licenses/LICENSE-2.0>.

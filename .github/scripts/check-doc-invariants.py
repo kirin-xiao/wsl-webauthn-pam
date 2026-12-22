@@ -192,6 +192,7 @@ INVARIANTS = [
         "id": "TPM-PUBAREA-KEYBITS",
         "level": "high",
         "claims": [
+            (COBR, "`pubArea` key (and RSA `keyBits`) matches the credential key"),
             (VERIFIER_LIB, "declared `keyBits`"),
         ],
         "tests": [
@@ -354,7 +355,7 @@ INVARIANTS = [
     {
         "id": "CBOR-EXACT-NO-TRAILING",
         "level": "high",
-        "claims": [],
+        "claims": [(COBR, "no trailing bytes")],
         "tests": [
             {"name": "negative_attestation_object_trailing_bytes", "expect": ["MalformedAttestationObject"]},
             {"name": "cose_trailing_byte_rejected", "expect": ["!testing::parse_cose_key"]},
@@ -364,7 +365,7 @@ INVARIANTS = [
     {
         "id": "CBOR-NO-DUPLICATE-KEYS",
         "level": "high",
-        "claims": [],
+        "claims": [(COBR, "no duplicate keys")],
         "tests": [
             {"name": "negative_duplicate_fmt_rejected", "expect": ["MalformedAttestationObject"]},
             {"name": "negative_duplicate_auth_data_rejected", "expect": ["MalformedAttestationObject"]},
@@ -374,7 +375,7 @@ INVARIANTS = [
     {
         "id": "AUTHDATA-CANONICAL-COSE-FIRST",
         "level": "high",
-        "claims": [],
+        "claims": [(COBR, "canonical COSE key first")],
         "tests": [
             {"name": "rejects_non_canonical_key", "expect": ["Err(VerifyError::MalformedCoseKey"]},
         ],
@@ -383,7 +384,7 @@ INVARIANTS = [
     {
         "id": "AUTHDATA-ED-GATES-TRAILING",
         "level": "high",
-        "claims": [],
+        "claims": [(COBR, "trailing bytes only behind ED")],
         "tests": [
             {"name": "rejects_trailing_bytes_without_ed", "expect": ["MalformedAuthenticatorData"]},
             {"name": "accepts_trailing_extensions_with_ed", "expect": ["parse_attested_credential_data", "cose_public_key"]},
@@ -592,6 +593,8 @@ INVARIANTS = [
         "claims": [(COBR, "Failure paths remove")],
         "tests": [
             {"name": "no_temp_files_after_successful_saves", "expect": ["no_temp_files"]},
+            {"name": "no_temp_files_after_failed_install", "expect": ["no_temp_files"]},
+            {"name": "no_temp_files_after_already_exists_link_race", "expect": ["no_temp_files"]},
         ],
         "marker": False,
     },
@@ -621,7 +624,12 @@ INVARIANTS = [
         "id": "RUNNER-NO-SHELL",
         "level": "high",
         "claims": [(COBR, "there is no shell and no on-disk challenge")],
-        "tests": [],
+        "tests": [
+            {
+                "name": "spawned_with_argument_array_not_a_shell",
+                "expect": ["args([", "hello world", "!pwned.exists()"],
+            },
+        ],
         "marker": True,
     },
     {
@@ -687,7 +695,7 @@ INVARIANTS = [
     {
         "id": "ENROLL-REPLACE-ORPHAN-GUARD",
         "level": "medium",
-        "claims": [(COBR, "never persists anything")],
+        "claims": [(COBR, "refuses an existing record without `--replace` before starting a Windows ceremony")],
         "tests": [
             {"name": "enroll_without_replace_runs_zero_ceremonies", "expect": ["ceremony.calls.get()", "0"]},
         ],
@@ -696,7 +704,7 @@ INVARIANTS = [
     {
         "id": "ENROLL-STORAGE-ERROR-FAILS-CLOSED",
         "level": "high",
-        "claims": [(COBR, "never persists anything")],
+        "claims": [(COBR, "validates store write preconditions")],
         "tests": [
             {"name": "enroll_fails_closed_on_an_unreadable_store", "expect": ["ceremony.calls.get()", "0"]},
         ],
@@ -727,17 +735,84 @@ INVARIANTS = [
         "tests": [],
         "marker": False,
     },
+    {
+        "id": "VERIFIER-NO-UNSAFE",
+        "level": "high",
+        "claims": [(COBR, "The verifier is `#![forbid(unsafe_code)]`")],
+        "static": [
+            ("crates/wsl-webauthn-verifier/src/lib.rs", "#![forbid(unsafe_code)]"),
+        ],
+        "tests": [],
+        "marker": False,
+    },
+    {
+        "id": "NO-ADVISORY-IGNORES",
+        "level": "high",
+        "claims": [(COBR, "**No advisory ignores.**")],
+        "static": [("deny.toml", "ignore = []")],
+        "tests": [],
+        "marker": False,
+    },
+    {
+        "id": "VECTORS-LOCAL-IGNORED",
+        "level": "high",
+        "claims": [(COBR, "Real-machine attestation vectors are **never committed**")],
+        "static": [(".gitignore", "tests/vectors/local/")],
+        "tests": [],
+        "marker": False,
+    },
+    {
+        "id": "VERIFIER-NONPANIC",
+        "level": "high",
+        "claims": [(COBR, "non-panicking on every parse path")],
+        "tests": [
+            {
+                "name": "random_bytes_never_panic",
+                "expect": ["parse_authenticator_data", "parse_attestation_object"],
+            },
+        ],
+        "marker": False,
+    },
+    {
+        "id": "NO-RSA-PRIVATE-KEY-IN-SRC",
+        "level": "high",
+        "claims": [(COBR, "no RSA private-key operation appears")],
+        "tests": [
+            {
+                "name": "production_src_has_no_rsa_private_key_path",
+                "expect": ["FORBIDDEN", "hits.is_empty()"],
+            },
+        ],
+        "marker": False,
+    },
+    {
+        "id": "PAM-TEST-CAPTURE-AT-SECURE",
+        "level": "medium",
+        "claims": [(COBR, "ignored under `AT_SECURE`")],
+        "tests": [
+            {
+                "name": "env_marker_is_ignored_under_a_privilege_transition",
+                "expect": ["env_requests_capture(true, true)", "!env_requests_capture"],
+            },
+        ],
+        "marker": False,
+    },
+    {
+        "id": "PAM-TEST-SEAMS-INERT",
+        "level": "medium",
+        "claims": [(COBR, "Test seams are inert in production")],
+        "static": [
+            ("crates/wsl-webauthn-pam/src/logic.rs", "fn panic_probe(&self) {}"),
+            ("crates/wsl-webauthn-pam/src/logger.rs", 'CAPTURE_ENV: &str = "WSL_WEBAUTHN_TEST_CAPTURE"'),
+        ],
+        "tests": [],
+        "marker": False,
+    },
 ]
 
 # Documented invariants with no executable test yet.  Reported distinctly on
 # every run so the gap stays visible, without failing unrelated work.
-KNOWN_UNCOVERED = {
-    "RUNNER-NO-SHELL": (
-        "The runner/doc invariant \"spawned with an argument array, no shell\" is "
-        "structural (Command::new + .arg) and has no test that would fail if a "
-        "future edit introduced a shell. Add a spawn-argv capture test."
-    ),
-}
+KNOWN_UNCOVERED: dict[str, str] = {}
 
 
 def rel(root: Path, *parts: str) -> Path:

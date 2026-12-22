@@ -48,7 +48,7 @@ mkdir -p "$out_dir"
 out_dir=$(CDPATH='' cd -- "$out_dir" && pwd)
 
 command -v nfpm >/dev/null 2>&1 || {
-    echo "build-deb: nfpm not on PATH (pinned version in CONTRIBUTING.md)" >&2
+    echo "build-deb: nfpm not on PATH (see .github/scripts/install-nfpm.sh)" >&2
     exit 1
 }
 
