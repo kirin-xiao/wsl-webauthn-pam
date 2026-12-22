@@ -17,7 +17,7 @@ weight = 4
 | `unregister` | Remove one user's credential (`--user <NAME>`) | yes |
 | `uninstall` | Remove a credential or everything (`--all`) | yes |
 | `probe` | Report interop and Hello availability; check the bridge pin | root for the pin |
-| `status` | List users and the config summary | root for records |
+| `status` | List users and the config summary | root for config and records |
 | `verify` | Self-test the crypto stack | no |
 
 The default target is `SUDO_USER`, falling back to the current user. `enroll
@@ -67,8 +67,9 @@ written by `install`:
 | `win_mnt` | Windows mount root the runner spawns in | `/mnt/c` |
 | `timeout_secs` | Global ceremony deadline, overridden by `timeout=` | 60 |
 
-`install` writes `bridge_path` and `win_mnt`; add `timeout_secs` by hand, or set
-it per service with the module argument.
+`install` writes `bridge_path` and `win_mnt`; it rewrites the config and drops a
+hand-added `timeout_secs`. Add `timeout_secs` by hand after install, or set it
+per service with the module argument.
 
 ## Logs
 
@@ -76,6 +77,6 @@ The module writes nothing to stdout during authentication. Its audit trail goes
 to `authpriv`: `journalctl -t pam_wsl_webauthn` on systemd, or the distro's
 `auth.log`. `debug` adds detail without logging secrets.
 
-Operational failures print `error[<token>]: <message>` on stderr; the
-[troubleshooting table](@/docs/troubleshooting.md#error-tokens) lists every
+CLI failures print `error[<token>]: <message>` on stderr; the
+[troubleshooting table](@/docs/troubleshooting.md#error-tokens) lists every CLI
 token.

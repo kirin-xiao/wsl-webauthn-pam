@@ -113,6 +113,12 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CARGO_TOML = REPO_ROOT / "Cargo.toml"
 DEFAULT_CONTENT_DIR = REPO_ROOT / "web" / "content"
 DEFAULT_README = REPO_ROOT / "README.md"
+DEFAULT_SECURITY = REPO_ROOT / "SECURITY.md"
+DEFAULT_INSTALL_MD = REPO_ROOT / "web" / "content" / "docs" / "install.md"
+DEFAULT_TROUBLESHOOTING = (
+    REPO_ROOT / "web" / "content" / "docs" / "troubleshooting.md"
+)
+DEFAULT_CLI_SOURCE = REPO_ROOT / "crates" / "wsl-webauthn-cli" / "src" / "main.rs"
 
 DEFAULT_SITE = "web/public"
 # Zola's config; `base_url` is the single place the published origin is declared.
@@ -529,8 +535,21 @@ def _line_of(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
 
 
+SECURITY_LATEST_RE = re.compile(
+    r"latest release \(\*\*(?P<version>[^*]+)\*\*\)"
+)
+SECURITY_TABLE_RE = re.compile(
+    r"\|\s*(?P<minor>\d+\.\d+)\.x \(latest release\)\s*\|\s*yes\s*\|"
+)
+FINGERPRINT_RE = re.compile(r"\b(?:[0-9A-F]{4} ){9}[0-9A-F]{4}\b")
+EXPIRY_RE = re.compile(r"(?:expires|signed through)\s+(\d{4}-\d{2}-\d{2})")
+
+
 def check_version_drift(
-    cargo_toml: Path, content_dir: Path, readme: Path
+    cargo_toml: Path,
+    content_dir: Path,
+    readme: Path,
+    security: Path | None = None,
 ) -> tuple[list[str], int]:
     """Release versions in the docs prose match the workspace version.
 
@@ -594,7 +613,118 @@ def check_version_drift(
                     f"{cargo_toml})"
                 )
 
+    if security is not None and security.is_file():
+        text = security.read_text(encoding="utf-8")
+        try:
+            shown = security.relative_to(REPO_ROOT).as_posix()
+        except ValueError:
+            shown = str(security)
+        latest = SECURITY_LATEST_RE.search(text)
+        if latest is None:
+            errors.append(
+                f"{shown}: missing `latest release (**<version>**)` support statement"
+            )
+        else:
+            checked += 1
+            found = latest.group("version")
+            if found != version:
+                errors.append(
+                    f"{shown}:{_line_of(text, latest.start())}: supported latest "
+                    f"release {found!r} does not match [workspace.package] version "
+                    f"{version!r} ({cargo_toml})"
+                )
+        table = SECURITY_TABLE_RE.search(text)
+        if table is None:
+            errors.append(
+                f"{shown}: missing `| <major>.<minor>.x (latest release) | yes |` row"
+            )
+        else:
+            checked += 1
+            expected_minor = version.split("-", 1)[0].rsplit(".", 1)[0]
+            found_minor = table.group("minor")
+            if found_minor != expected_minor:
+                errors.append(
+                    f"{shown}:{_line_of(text, table.start())}: supported version row "
+                    f"{found_minor}.x does not match [workspace.package] version "
+                    f"{version!r} ({cargo_toml})"
+                )
+
     return (errors, checked)
+
+
+def check_security_sync(security: Path, install: Path) -> tuple[list[str], int]:
+    """The published signing-key fingerprint/expiry agree across both docs."""
+    if not security.is_file() or not install.is_file():
+        return ([], 0)
+    errors: list[str] = []
+    checked = 0
+    try:
+        sec_text = security.read_text(encoding="utf-8")
+        inst_text = install.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        return ([f"could not read signing-key docs: {exc}"], 0)
+    sec_fps = set(FINGERPRINT_RE.findall(sec_text))
+    inst_fps = set(FINGERPRINT_RE.findall(inst_text))
+    if not inst_fps:
+        errors.append(f"{install}: no signing-key fingerprint found")
+    elif sec_fps != inst_fps:
+        errors.append(
+            f"signing-key fingerprint mismatch: {security} has {sorted(sec_fps)}, "
+            f"{install} has {sorted(inst_fps)}"
+        )
+    else:
+        checked += 1
+    sec_exp = set(EXPIRY_RE.findall(sec_text))
+    inst_exp = set(EXPIRY_RE.findall(inst_text))
+    if not inst_exp:
+        errors.append(f"{install}: no signing-key expiry date found")
+    elif sec_exp != inst_exp:
+        errors.append(
+            f"signing-key expiry mismatch: {security} has {sorted(sec_exp)}, "
+            f"{install} has {sorted(inst_exp)}"
+        )
+    else:
+        checked += 1
+    return (errors, checked)
+
+
+def check_cli_error_tokens(cli_source: Path, troubleshooting: Path) -> tuple[list[str], int]:
+    """The troubleshooting token table matches the CLI's stable token list."""
+    if not cli_source.is_file() or not troubleshooting.is_file():
+        return ([], 0)
+    cli_text = cli_source.read_text(encoding="utf-8")
+    block = re.search(
+        r"stable_error_tokens!\s*\{(?P<body>.*?)^\}", cli_text, re.MULTILINE | re.DOTALL
+    )
+    if block is None:
+        return ([f"{cli_source}: `stable_error_tokens!` block not found"], 0)
+    source_tokens = re.findall(
+        r'^\s*[A-Z][A-Z0-9_]*\s*=>\s*"([a-z0-9-]+)",\s*$',
+        block.group("body"),
+        re.MULTILINE,
+    )
+    doc_text = troubleshooting.read_text(encoding="utf-8")
+    section = re.search(
+        r"^## CLI error tokens(?:\s+\{#[^}]+\})?\s*$(?P<body>.*?)(?=^## |\Z)",
+        doc_text,
+        re.MULTILINE | re.DOTALL,
+    )
+    if section is None:
+        return ([f"{troubleshooting}: `## CLI error tokens` section not found"], 0)
+    doc_tokens = re.findall(
+        r"^\|\s*`([a-z0-9-]+)`\s*\|", section.group("body"), re.MULTILINE
+    )
+    if source_tokens != doc_tokens:
+        missing = sorted(set(source_tokens) - set(doc_tokens))
+        extra = sorted(set(doc_tokens) - set(source_tokens))
+        return (
+            [
+                f"{troubleshooting}: CLI error-token table differs from "
+                f"{cli_source} (missing={missing}, extra={extra}, or wrong order)"
+            ],
+            0,
+        )
+    return ([], len(doc_tokens))
 
 
 def check_site(
@@ -1059,9 +1189,15 @@ def main(argv: list[str]) -> int:
     base, base_source = detect_base_url(site, args.base_url)
     errors, stats = check_site(site, base)
     version_errors, versions = check_version_drift(
-        DEFAULT_CARGO_TOML, DEFAULT_CONTENT_DIR, DEFAULT_README
+        DEFAULT_CARGO_TOML, DEFAULT_CONTENT_DIR, DEFAULT_README, DEFAULT_SECURITY
     )
     errors += version_errors
+    sync_errors, _ = check_security_sync(DEFAULT_SECURITY, DEFAULT_INSTALL_MD)
+    errors += sync_errors
+    token_errors, _ = check_cli_error_tokens(
+        DEFAULT_CLI_SOURCE, DEFAULT_TROUBLESHOOTING
+    )
+    errors += token_errors
 
     if base is None:
         # Without the origin every same-origin `get_url()` link is classified as

@@ -35,7 +35,7 @@ method.
 </ol>
 </div>
 
-<p class="sequence__boundary"><strong>Windows → Linux.</strong> Only the signed assertion returns; your PIN or biometric never leaves the dialog.</p>
+<p class="sequence__boundary"><strong>Windows → Linux.</strong> Only the WebAuthn assertion and public metadata return; your PIN or biometric never leaves the dialog.</p>
 
 <div class="sequence__zone sequence__zone--verify">
 <p class="sequence__zone-title">Linux side · verification</p>
@@ -58,9 +58,11 @@ the [security page](@/docs/security.md) is the short version.
 
 On `sudo`, the module prints a one-line cue naming the service and the Linux
 user, for example *Windows Hello: authenticating 'sudo' for Linux user alice —
-check the taskbar and do not type here*. The Windows dialog is titled *Sign in
-with a passkey* and shows **Passkey for wsl-webauthn-pam**. The cue is suppressed
-with the `quiet` module argument and only appears with a terminal attached.
+a Windows passkey prompt is waiting; check the taskbar and do not type here*.
+The Windows dialog is titled *Sign in with a passkey* and shows **Passkey for
+wsl-webauthn-pam**. The cue requires a PAM conversation, is suppressed by
+`quiet`, and under `PAM_SILENT` (as `sudo` sets) appears only with a controlling
+terminal.
 
 ## Decline, cancel, and timeout
 

@@ -65,13 +65,13 @@ NFPM ?= $(shell command -v nfpm 2>/dev/null || echo "$(HOME)/.local/bin/nfpm")
 # actionlint is not packaged everywhere; fetch a pinned release into ~/.local/bin.
 # The tarball is verified against a per-(os, arch) SHA-256 below, taken from the
 # upstream `actionlint_<ver>_checksums.txt`. Bump both the version and the
-# matching hashes together (see CONTRIBUTING.md).
+# matching hashes together.
 ACTIONLINT_VERSION ?= 1.7.12
 ACTIONLINT ?= $(HOME)/.local/bin/actionlint
 
 WORKFLOWS := .github/workflows/ci.yaml .github/workflows/release.yaml .github/workflows/pages.yaml
 
-.PHONY: all bridge test check fmt clippy deny machete pam-profile crlf lint-actions bootstrap shellcheck release deb clean site site-serve site-check
+.PHONY: all bridge test check fmt clippy deny machete pam-profile doc-invariants crlf lint-actions bootstrap shellcheck release deb clean site site-serve site-check
 
 # Default: Linux module + CLI (linked against libpam0g-dev) and the Windows exe.
 all:
@@ -100,7 +100,7 @@ test:
 
 # Local pre-flight: fast local subset of the CI gate (see
 # .github/workflows/ci.yaml for the full set), best-effort for tools not installed.
-check: fmt clippy test crlf deny machete shellcheck bootstrap
+check: fmt clippy test crlf deny machete pam-profile doc-invariants shellcheck bootstrap
 	@echo ">> check complete"
 
 fmt:
@@ -126,6 +126,10 @@ machete:
 pam-profile:
 	python3 .github/scripts/check-pam-profile.py --self-test
 	python3 .github/scripts/check-pam-profile.py --profile pam-config
+
+doc-invariants:
+	python3 .github/scripts/check-doc-invariants.py --self-test
+	python3 .github/scripts/check-doc-invariants.py
 
 # Lint every shell script.
 shellcheck:

@@ -68,6 +68,45 @@ fn tiny_bridge(dir: &Path, name: &str, body: &str) -> PathBuf {
     path
 }
 
+/// The bridge is spawned as an argument array, never through a shell: shell
+/// metacharacters in an argument arrive verbatim and command substitution does not run.
+#[test]
+fn spawned_with_argument_array_not_a_shell() {
+    let dir = cwd_dir();
+    let argv_file = dir.path().join("argv.txt");
+    let pwned = dir.path().join("shell-ran");
+    let bridge = tiny_bridge(
+        dir.path(),
+        "argv-bridge",
+        &format!("printf '%s\\n' \"$@\" > {argv_file:?}\nexit 0"),
+    );
+    let r = Runner::without_interop_check(&bridge, dir.path())
+        .taskkill_program("/bin/true")
+        .args([
+            "hello world",
+            "$(touch shell-ran)",
+            "a;b|c",
+            "`touch shell-ran`",
+        ]);
+    let _ = r.probe(Duration::from_secs(5));
+
+    let recorded = fs::read_to_string(&argv_file).expect("bridge ran and wrote argv");
+    assert_eq!(
+        recorded.lines().collect::<Vec<_>>(),
+        vec![
+            "hello world",
+            "$(touch shell-ran)",
+            "a;b|c",
+            "`touch shell-ran`",
+        ],
+        "arguments must reach the bridge verbatim through an argv array, not a shell"
+    );
+    assert!(
+        !pwned.exists(),
+        "shell metacharacters in an argument must not execute"
+    );
+}
+
 // ---------------------------------------------------------------------------
 // Happy paths
 // ---------------------------------------------------------------------------
